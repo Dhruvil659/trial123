@@ -1,0 +1,169 @@
+
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8">
+
+  <meta name="viewport"
+        content="width=device-width, initial-scale=1.0">
+
+  <title>My AR Drawing</title>
+
+  <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+
+  <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+
+  <style>
+    body {
+      margin: 0;
+      overflow: hidden;
+      font-family: Arial, sans-serif;
+    }
+
+    #startButton {
+      position: fixed;
+      z-index: 999;
+      top: 50%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      padding: 16px 28px;
+      border: none;
+      border-radius: 12px;
+      background: #2563eb;
+      color: white;
+      font-size: 18px;
+      cursor: pointer;
+    }
+
+    #status {
+      position: fixed;
+      z-index: 998;
+      top: 20px;
+      left: 0;
+      right: 0;
+      text-align: center;
+      color: white;
+      font-size: 15px;
+      text-shadow: 0 1px 4px black;
+      pointer-events: none;
+    }
+  </style>
+</head>
+
+<body>
+
+  <div id="status">Tap Start to begin</div>
+
+  <button id="startButton">
+    Start AR Experience
+  </button>
+
+  <a-scene
+    mindar-image="imageTargetSrc: ./drawing.mind;"
+    color-space="sRGB"
+    renderer="colorManagement: true"
+    vr-mode-ui="enabled: false"
+    device-orientation-permission-ui="enabled: false">
+
+    <a-assets>
+
+      <video
+        id="animationVideo"
+        src="./animation.mp4"
+        muted
+        playsinline
+        webkit-playsinline
+        loop
+        preload="auto">
+      </video>
+
+    </a-assets>
+
+    <a-camera
+      position="0 0 0"
+      look-controls="enabled: false">
+    </a-camera>
+
+    <a-entity
+      id="drawingTarget"
+      mindar-image-target="targetIndex: 0">
+
+      <a-video
+        src="#animationVideo"
+        position="0 0 0.01"
+        rotation="0 0 0"
+        width="1"
+        height="1.414">
+      </a-video>
+
+    </a-entity>
+
+  </a-scene>
+
+  <script>
+
+    const video = document.querySelector("#animationVideo");
+    const target = document.querySelector("#drawingTarget");
+
+    const button = document.querySelector("#startButton");
+    const status = document.querySelector("#status");
+
+    let started = false;
+
+    button.addEventListener("click", async () => {
+
+      try {
+
+        video.muted = true;
+
+        await video.play();
+
+        started = true;
+
+        button.style.display = "none";
+
+        status.innerText = "Point camera at your drawing";
+
+      } catch (error) {
+
+        status.innerText = "Unable to play video. Try again.";
+
+        console.error(error);
+
+      }
+
+    });
+
+    target.addEventListener("targetFound", async () => {
+
+      if (!started) return;
+
+      video.currentTime = 0;
+
+      try {
+
+        await video.play();
+
+        status.innerText = "Your drawing is alive!";
+
+      } catch (error) {
+
+        status.innerText = "Tap Start to enable video";
+
+      }
+
+    });
+
+    target.addEventListener("targetLost", () => {
+
+      video.pause();
+
+      status.innerText = "Drawing not detected";
+
+    });
+
+  </script>
+
+</body>
+</html>
